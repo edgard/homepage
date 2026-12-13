@@ -8,14 +8,14 @@
   <link rel="icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261213-4">
+  <link rel="stylesheet" href="styles.css?v=20261213-5">
   <title>Kraków · Live cameras</title>
   <script src="camera-catalog.js?v=20261213-2" defer></script>
   <script src="stream-supervisor.js?v=20261213" defer></script>
   <script src="dashboard-layout.js?v=20261213-4" defer></script>
   <script src="stream-runtime.js?v=20261213-2" defer></script>
   <script src="vendor/hls.min.js?v=1.7.5" defer></script>
-  <script src="app.js?v=20261213-4" defer></script>
+  <script src="app.js?v=20261213-5" defer></script>
 </head>
 <body>
   <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -31,36 +31,46 @@
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   </svg>
 
-  <header id="toolbar">
-    <h1>
-      <svg class="skyline" aria-hidden="true" viewBox="0 0 36 32"><path d="M1 28h34M5 28V12l-1-3 4 2L10 2l2 9 4-2-1 3v16m0-9 5-5 4 5m0 9V14l-1-2 5-6 5 6-1 2v14M24 15h8M10 16v3m18 0v3M5 13h10M28 3v3"/></svg>
-      Kraków
-    </h1>
-    <time id="clock" aria-label="Local time in Kraków"></time>
-    <button id="health" title="Camera health (D)" aria-label="Camera health" aria-haspopup="dialog">
-      <svg aria-hidden="true"><use href="#pulse"/></svg><span id="summary">Starting</span>
-    </button>
-    <nav id="paging" aria-label="Camera groups" hidden>
-      <button id="prev" title="Previous group (←)" aria-label="Previous group"><svg><use href="#right"/></svg></button>
-      <span id="page"></span>
-      <button id="next" title="Next group (→)" aria-label="Next group"><svg><use href="#right"/></svg></button>
-      <button id="rotate" aria-pressed="false" aria-label="Rotate groups every minute" title="Rotate groups every minute"><svg><use href="#cycle"/></svg></button>
-    </nav>
-    <label class="picker">
-      <svg aria-hidden="true"><use href="#grid"/></svg>
-      <select id="layout" aria-label="Cameras per group" title="Cameras per group">
-        <option value="0">All cameras</option>
-        <option value="12">12 cameras</option>
-        <option value="9">9 cameras</option>
-        <option value="6">6 cameras</option>
-        <option value="4">4 cameras</option>
-        <option value="2">2 cameras</option>
-        <option value="1">1 camera</option>
-      </select>
-      <svg aria-hidden="true"><use href="#right"/></svg>
-    </label>
-    <button id="fullscreen" title="Fullscreen wall (F)" aria-label="Fullscreen wall"><svg><use href="#expand"/></svg></button>
-  </header>
+  <details id="controls">
+    <summary aria-label="Wall controls" title="Wall controls">
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="more"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></svg>
+      <svg aria-hidden="true" class="close"><use href="#close"/></svg>
+    </summary>
+    <div class="panel">
+      <div class="panel-row">
+        <h1>
+          <svg class="skyline" aria-hidden="true" viewBox="0 0 36 32"><path d="M1 28h34M5 28V12l-1-3 4 2L10 2l2 9 4-2-1 3v16m0-9 5-5 4 5m0 9V14l-1-2 5-6 5 6-1 2v14M24 15h8M10 16v3m18 0v3M5 13h10M28 3v3"/></svg>
+          Kraków
+        </h1>
+        <time id="clock" aria-label="Local time in Kraków"></time>
+      </div>
+      <label class="picker">
+        <svg aria-hidden="true"><use href="#grid"/></svg>
+        <select id="layout" aria-label="Cameras per group" title="Cameras per group">
+          <option value="0">All cameras</option>
+          <option value="12">12 cameras</option>
+          <option value="9">9 cameras</option>
+          <option value="6">6 cameras</option>
+          <option value="4">4 cameras</option>
+          <option value="2">2 cameras</option>
+          <option value="1">1 camera</option>
+        </select>
+        <svg aria-hidden="true"><use href="#right"/></svg>
+      </label>
+      <nav id="paging" aria-label="Camera groups" hidden>
+        <button id="prev" title="Previous group (←)" aria-label="Previous group"><svg><use href="#right"/></svg></button>
+        <span id="page"></span>
+        <button id="next" title="Next group (→)" aria-label="Next group"><svg><use href="#right"/></svg></button>
+        <button id="rotate" aria-pressed="false" aria-label="Rotate groups every minute" title="Rotate groups every minute"><svg><use href="#cycle"/></svg></button>
+      </nav>
+      <div class="panel-row">
+        <button id="health" title="Camera health (D)" aria-label="Camera health" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="#pulse"/></svg><span id="summary">Starting</span>
+        </button>
+        <button id="fullscreen" title="Fullscreen wall (F)" aria-label="Fullscreen wall"><svg><use href="#expand"/></svg></button>
+      </div>
+    </div>
+  </details>
 
   <main id="wall" aria-label="Kraków webcams"></main>
   <div id="empty" role="status">

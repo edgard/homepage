@@ -1,7 +1,7 @@
 (() => {
   const byId = id => document.getElementById(id);
   const wall = byId('wall');
-  const toolbar = byId('toolbar');
+  const controls = byId('controls');
   const dialog = byId('diagnostics');
   const layout = byId('layout');
   const mobile = matchMedia('(max-width: 620px), (pointer: coarse) and (max-height: 500px)');
@@ -114,8 +114,7 @@
 
   function arrange(visible) {
     const width = wall.clientWidth;
-    // Keep the same grid when the toolbar hides. CSS redistributes the extra height.
-    const height = wall.offsetTop + wall.clientHeight - toolbar.offsetHeight;
+    const height = wall.clientHeight;
     const key = [width, height, ...visible.map(s => s.source.src)].join('|');
     if (geometry === key) return;
     geometry = key;
@@ -240,7 +239,7 @@
     clearTimeout(idleTimer);
     document.body.classList.remove('idle');
     idleTimer = setTimeout(() => {
-      if (dialog.open || toolbar.matches(':hover') || document.querySelector(':focus-visible') ||
+      if (dialog.open || controls.open || controls.matches(':hover') || document.querySelector(':focus-visible') ||
           matchMedia('(pointer: coarse)').matches) return;
       document.body.classList.add('idle');
     }, 6500);
@@ -250,12 +249,18 @@
     return document.fullscreenElement || document.webkitFullscreenElement;
   }
 
+  function closeControls() {
+    if (!controls.open) return;
+    controls.open = false;
+    controls.querySelector('summary').focus({ preventScroll: true });
+  }
+
   function setFocus(slot) {
     if (focus === slot) return;
     const old = focus;
     focus = slot;
-    document.body.classList.toggle('focused', !!focus);
-    toolbar.inert = !!focus;
+    if (focus) controls.open = false;
+    controls.hidden = !!focus;
     for (const item of [old, focus]) {
       if (!item) continue;
       const selected = item === focus;
@@ -268,6 +273,7 @@
   }
 
   async function toggleFullscreen() {
+    closeControls();
     const root = document.documentElement;
     try {
       if (isFullscreen()) {
@@ -314,6 +320,7 @@
   }
 
   function showHealth() {
+    closeControls();
     dialog.showModal();
     render();
   }
@@ -341,11 +348,17 @@
   byId('fullscreen').onclick = toggleFullscreen;
   byId('health').onclick = showHealth;
   byId('retry').onclick = byId('retryFailed').onclick = retry;
+  controls.addEventListener('focusout', event => {
+    if (event.relatedTarget && !controls.contains(event.relatedTarget)) controls.open = false;
+  });
   document.addEventListener('fullscreenchange', fullscreenChanged);
   document.addEventListener('webkitfullscreenchange', fullscreenChanged);
   document.addEventListener('keydown', event => {
     if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
-    if (event.key === 'Escape' && focus) toggleCamera(focus);
+    if (event.key === 'Escape') {
+      if (focus) toggleCamera(focus);
+      else closeControls();
+    }
     if (event.target === layout) return;
     if (event.key === 'ArrowLeft') turn(-1);
     if (event.key === 'ArrowRight') turn(1);
