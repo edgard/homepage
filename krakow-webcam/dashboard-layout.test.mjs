@@ -15,9 +15,9 @@ function cameras(count, portrait = -1) {
   return Object.freeze(Array.from({ length: count }, (_, i) => Object.freeze({ isVertical: i === portrait })));
 }
 
-test('standard landscape pages use evenly sized tiles in source order', () => {
+test('a naturally fitting grid uses evenly sized tiles in source order', () => {
   for (const [count, columns, rows] of [[4, 2, 2], [6, 3, 2], [9, 3, 3], [12, 4, 3], [20, 5, 4]]) {
-    const wall = computeLayout(cameras(count), desktop);
+    const wall = computeLayout(cameras(count), { width: 320 * columns, height: 180 * rows });
     assert.deepEqual([wall.cols, wall.rows], [columns, rows]);
     assert.equal(wall.cells?.length, count);
     wall.cells.forEach(({ col, row, colSpan, rowSpan }, i) => {
@@ -43,21 +43,21 @@ test('a portrait beside a pinned camera leaves the pin in the first position', (
   assert.deepEqual([cells[1].col, cells[1].row], [1 + cells[0].colSpan, 1]);
 });
 
-test('the 21-camera wall fills the right edge on desktops and the bottom edge on laptops', () => {
-  for (const [screen, columns, rows] of [[desktop, 21, 20], [{ width: 1512, height: 928 }, 20, 21]]) {
-    const grid = computeLayout(cameras(21, 8), screen);
-    assert.deepEqual([grid.cols, grid.rows], [columns, rows]);
-    assert.deepEqual({ ...grid.cells[0] }, { col: 1, row: 1, colSpan: 8, rowSpan: 8 });
-    assert.equal(grid.cells.filter(cell => cell.colSpan === 5).length, 4);
-    assert.equal(grid.cells[8].rowSpan, 4);
+test('the main camera counts fit 16:9 screens without losing any of the frame', () => {
+  for (const count of [4, 6, 9, 12, 19, 20, 21]) {
+    const { cols, rows } = computeLayout(cameras(count), desktop);
+    assert.equal(cols, rows, String(count));
   }
 });
 
-test('ultrawide screens fit 21 cameras without stretching any individual tile', () => {
-  const { cols, rows, cells } = computeLayout(cameras(21, 8), { width: 2560, height: 1080 });
-  assert.deepEqual([cols, rows], [6, 4]);
-  assert.ok(cells.every(({ colSpan, rowSpan }) => colSpan === rowSpan));
-  assert.equal(cells.reduce((used, cell) => used + cell.colSpan * cell.rowSpan, 0), 24);
+test('the 21-camera wall leaves little space between full frames on wide windows and laptops', () => {
+  for (const [width, height] of [[1920, 900], [2560, 1080], [1600, 846], [1512, 928], [1366, 600], [1024, 714]]) {
+    const { cols, rows, cells } = computeLayout(cameras(21, 8), { width, height });
+    const ratio = (width / cols) / (height / rows) / (16 / 9);
+    assert.ok(1 - Math.min(ratio, 1 / ratio) < 0.03, width + '×' + height);
+    const sizes = cells.map(cell => cell.colSpan);
+    assert.ok(Math.max(...sizes) <= 2 * Math.min(...sizes));
+  }
 });
 
 test('four landscape cameras on a phone get the full available width', () => {

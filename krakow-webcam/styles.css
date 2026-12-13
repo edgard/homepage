@@ -97,13 +97,12 @@ option { background: var(--chrome); }
 
 #wall {
   position: absolute;
+  container-type: size;
   inset: calc(var(--bar) + env(safe-area-inset-top)) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   display: grid;
-  place-content: center;
-  grid-template-columns: repeat(var(--cols, 1), var(--track, 0px));
-  grid-template-rows: repeat(var(--rows, 1), calc(var(--track, 0px) * 9 / 16));
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr));
 }
-#wall.single { grid-template: 1fr / 1fr; }
 .idle #toolbar, .focused #toolbar { transform: translateY(-105%); }
 .idle #wall, .focused #wall { top: env(safe-area-inset-top); }
 .idle { cursor: none; }
@@ -120,6 +119,17 @@ option { background: var(--chrome); }
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+}
+#wall:not(.single) .tile:not(.probe) {
+  /* Fit the full frame inside its grid area, including the tile margins. */
+  --frame-width: min(calc(100cqw * var(--span) / var(--cols) - 3px),
+                     calc((100cqh * var(--span) / var(--rows) - 2px) * 16 / 9));
+  --frame-height: calc(var(--frame-width) * 9 / 16);
+  place-self: start;
+  width: var(--frame-width);
+  height: var(--frame-height);
+  left: calc((100% - var(--frame-width) - 3px) * var(--x));
+  top: calc((100% - var(--frame-height) - 2px) * var(--y));
 }
 .tile video { display: block; width: 100%; height: 100%; object-fit: contain; }
 #wall:not(.single) .vertical video {

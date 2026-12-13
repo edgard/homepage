@@ -1,6 +1,7 @@
 (() => {
   const byId = id => document.getElementById(id);
   const wall = byId('wall');
+  const toolbar = byId('toolbar');
   const dialog = byId('diagnostics');
   const layout = byId('layout');
   const mobile = matchMedia('(max-width: 620px), (pointer: coarse) and (max-height: 500px)');
@@ -113,13 +114,12 @@
 
   function arrange(visible) {
     const width = wall.clientWidth;
-    const height = wall.clientHeight;
+    // Keep the same grid when the toolbar hides. CSS redistributes the extra height.
+    const height = wall.offsetTop + wall.clientHeight - toolbar.offsetHeight;
     const key = [width, height, ...visible.map(s => s.source.src)].join('|');
     if (geometry === key) return;
     geometry = key;
     const grid = KrakowDashboardLayout.computeLayout(visible.map(s => s.source), { width, height });
-    const track = Math.min(width / grid.cols, height / grid.rows * 16 / 9);
-    wall.style.setProperty('--track', track + 'px');
     wall.style.setProperty('--cols', grid.cols);
     wall.style.setProperty('--rows', grid.rows);
     wall.classList.toggle('single', visible.length === 1);
@@ -128,6 +128,11 @@
       const style = slot.ui.card.style;
       style.gridColumn = col + ' / span ' + colSpan;
       style.gridRow = row + ' / span ' + rowSpan;
+      // Distribute spare space inside the grid. A single row or column
+      // has no neighbors on that axis, so center it instead.
+      style.setProperty('--span', colSpan);
+      style.setProperty('--x', grid.cols === colSpan ? 0.5 : (col - 1) / (grid.cols - colSpan));
+      style.setProperty('--y', grid.rows === rowSpan ? 0.5 : (row - 1) / (grid.rows - rowSpan));
     });
   }
 
@@ -235,7 +240,7 @@
     clearTimeout(idleTimer);
     document.body.classList.remove('idle');
     idleTimer = setTimeout(() => {
-      if (dialog.open || byId('toolbar').matches(':hover') || document.querySelector(':focus-visible') ||
+      if (dialog.open || toolbar.matches(':hover') || document.querySelector(':focus-visible') ||
           matchMedia('(pointer: coarse)').matches) return;
       document.body.classList.add('idle');
     }, 6500);
@@ -250,7 +255,7 @@
     const old = focus;
     focus = slot;
     document.body.classList.toggle('focused', !!focus);
-    byId('toolbar').inert = !!focus;
+    toolbar.inert = !!focus;
     for (const item of [old, focus]) {
       if (!item) continue;
       const selected = item === focus;
