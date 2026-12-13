@@ -26,33 +26,38 @@ test('standard landscape pages use evenly sized tiles in source order', () => {
   }
 });
 
-test('the portrait camera gets the spare slot in a 19-camera wall, even when pinned or last', () => {
-  for (const index of [0, 8, 18]) {
-    const { cols, rows, cells } = computeLayout(cameras(19, index), desktop);
-    assert.deepEqual([cols, rows], [5, 4]);
-    assert.equal(cells[index].rowSpan, 2);
-    assert.equal(cells[index].colSpan, 1);
-    if (index === 0) assert.deepEqual([cells[0].col, cells[0].row], [1, 1]);
+test('portrait cameras use the same landscape-shaped slots, including when pinned', () => {
+  for (const count of [4, 12, 19, 20, 21]) {
+    const regular = computeLayout(cameras(count), desktop);
+    for (const index of [0, 1, Math.floor(count / 2), count - 1]) {
+      const wall = computeLayout(cameras(count, index), desktop);
+      assert.deepEqual(wall, regular);
+      assert.equal(wall.cells[index].colSpan, wall.cells[index].rowSpan);
+    }
   }
 });
 
 test('a portrait beside a pinned camera leaves the pin in the first position', () => {
   const { cells } = computeLayout(cameras(19, 1), desktop);
   assert.deepEqual([cells[0].col, cells[0].row], [1, 1]);
-  assert.deepEqual([cells[1].col, cells[1].row], [2, 1]);
+  assert.deepEqual([cells[1].col, cells[1].row], [1 + cells[0].colSpan, 1]);
 });
 
-test('the 21-camera desktop wall enlarges the lead view without cropping landscapes into strips', () => {
-  const { cols, rows, cells } = computeLayout(cameras(21, 8), desktop);
-  assert.deepEqual([cols, rows], [5, 5]);
-  assert.deepEqual({ ...cells[0] }, { col: 1, row: 1, colSpan: 2, rowSpan: 2 });
-  assert.deepEqual({ ...cells[8] }, { col: 2, row: 3, colSpan: 1, rowSpan: 2 });
-  assert.ok(cells.every(({ colSpan, rowSpan }, i) => i === 8 || colSpan === rowSpan));
+test('the 21-camera wall fills the right edge on desktops and the bottom edge on laptops', () => {
+  for (const [screen, columns, rows] of [[desktop, 21, 20], [{ width: 1512, height: 928 }, 20, 21]]) {
+    const grid = computeLayout(cameras(21, 8), screen);
+    assert.deepEqual([grid.cols, grid.rows], [columns, rows]);
+    assert.deepEqual({ ...grid.cells[0] }, { col: 1, row: 1, colSpan: 8, rowSpan: 8 });
+    assert.equal(grid.cells.filter(cell => cell.colSpan === 5).length, 4);
+    assert.equal(grid.cells[8].rowSpan, 4);
+  }
 });
 
-test('pinning the portrait first keeps it tall and in the lead position', () => {
-  const { cells } = computeLayout(cameras(21, 0), desktop);
-  assert.deepEqual({ ...cells[0] }, { col: 1, row: 1, colSpan: 1, rowSpan: 2 });
+test('ultrawide screens fit 21 cameras without stretching any individual tile', () => {
+  const { cols, rows, cells } = computeLayout(cameras(21, 8), { width: 2560, height: 1080 });
+  assert.deepEqual([cols, rows], [6, 4]);
+  assert.ok(cells.every(({ colSpan, rowSpan }) => colSpan === rowSpan));
+  assert.equal(cells.reduce((used, cell) => used + cell.colSpan * cell.rowSpan, 0), 24);
 });
 
 test('four landscape cameras on a phone get the full available width', () => {
@@ -60,7 +65,7 @@ test('four landscape cameras on a phone get the full available width', () => {
   assert.deepEqual([cols, rows], [1, 4]);
 });
 
-test('every tile occupies distinct, complete CSS grid tracks as cameras leave and return', () => {
+test('all tiles stay inside the grid without overlap as cameras leave and return', () => {
   for (const screen of [desktop, phone, { width: 2560, height: 1080 }, { width: 240, height: 192 }]) {
     for (let count = 1; count <= 21; count++) {
       for (let index = -1; index < count; index++) {
@@ -68,6 +73,7 @@ test('every tile occupies distinct, complete CSS grid tracks as cameras leave an
         assert.equal(cells?.length, count);
         const occupied = new Set();
         for (const { col, row, colSpan, rowSpan } of cells) {
+          assert.equal(colSpan, rowSpan);
           assert.ok([col, row, colSpan, rowSpan].every(n => Number.isInteger(n) && n > 0));
           assert.ok(col + colSpan - 1 <= cols && row + rowSpan - 1 <= rows);
           for (let x = col; x < col + colSpan; x++) {

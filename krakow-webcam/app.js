@@ -118,6 +118,8 @@
     if (geometry === key) return;
     geometry = key;
     const grid = KrakowDashboardLayout.computeLayout(visible.map(s => s.source), { width, height });
+    const track = Math.min(width / grid.cols, height / grid.rows * 16 / 9);
+    wall.style.setProperty('--track', track + 'px');
     wall.style.setProperty('--cols', grid.cols);
     wall.style.setProperty('--rows', grid.rows);
     wall.classList.toggle('single', visible.length === 1);
