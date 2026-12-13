@@ -60,16 +60,8 @@
     "title": "Plac Wszystkich Świętych",
     "description": "All Saints Square near the historic city center",
     "category": "Old Town",
-    "quality": "SD",
+    "quality": "HD",
     "location": { "lat": 50.061392, "lng": 19.935278 }
-  },
-  {
-    "src": "https://hoktastream1.webcamera.pl/krakow_cam_c44608/krakow_cam_c44608.stream/chunks.m3u8",
-    "title": "Rynek Podgórski",
-    "description": "Podgórze Market Square in the historic Jewish district",
-    "category": "Districts",
-    "quality": "SD",
-    "location": { "lat": 50.046556, "lng": 19.946722 }
   },
   {
     "src": "https://hoktastream4.webcamera.pl/krakow_cam_904168/krakow_cam_904168.stream/chunks.m3u8",
@@ -85,7 +77,7 @@
     "title": "Nowa Huta",
     "description": "Socialist-era planned district with wide boulevards",
     "category": "Districts",
-    "quality": "SD",
+    "quality": "HD",
     "location": { "lat": 50.071667, "lng": 20.033111 }
   },
   {

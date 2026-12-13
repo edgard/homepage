@@ -1,35 +1,99 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Live webcams streaming from landmarks across Krakow.">
-  <meta name="theme-color" content="#060910">
-  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="styles.css?v=20260425-3">
-  <title>Krakow Live Dashboard</title>
-  <script src="stream-preflight.js?v=20260425-3" defer></script>
-  <script src="stream-supervisor.js?v=20260425-3" defer></script>
-  <script src="dashboard-layout.js?v=20260425-3" defer></script>
-  <script src="stream-runtime.js?v=20260425-3" defer></script>
-  <script src="vendor/hls.min.js?v=1.5.12" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c1012">
+  <meta name="description" content="Watch live cameras across Kraków, from the Main Market Square to the Vistula.">
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=20261213">
+  <title>Kraków · Live cameras</title>
+  <script src="camera-catalog.js?v=20261213" defer></script>
+  <script src="stream-supervisor.js?v=20261213" defer></script>
+  <script src="dashboard-layout.js?v=20261213" defer></script>
+  <script src="stream-runtime.js?v=20261213" defer></script>
+  <script src="vendor/hls.min.js?v=1.7.5" defer></script>
+  <script src="app.js?v=20261213" defer></script>
 </head>
-<body class="dashboard-mode">
-  <main class="main-container">
-    <noscript>Your browser must have JavaScript enabled to play the streams.</noscript>
-    <section class="grid-container" id="videoGrid" aria-live="polite"></section>
-    <div class="no-results" id="noResults" hidden>
-      <p>No streams available</p>
-    </div>
-  </main>
+<body>
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6"/></symbol>
+    <symbol id="pushpin" viewBox="0 0 24 24"><path d="M7 3h10l-2 2 1 6 3 3v1H5v-1l3-3 1-6zM12 15v6"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="cycle" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-13.6-4L4 9m0-5v5h5m-5 5a8 8 0 0 0 13.6 4l2.4-3m0 5v-5h-5"/></symbol>
+    <symbol id="pending" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="stalled" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </svg>
 
-  <script src="app.js?v=20260425-3" defer></script>
+  <header id="toolbar">
+    <h1>
+      <svg class="skyline" aria-hidden="true" viewBox="0 0 36 32"><path d="M1 28h34M5 28V12l-1-3 4 2L10 2l2 9 4-2-1 3v16m0-9 5-5 4 5m0 9V14l-1-2 5-6 5 6-1 2v14M24 15h8M10 16v3m18 0v3M5 13h10M28 3v3"/></svg>
+      Kraków
+    </h1>
+    <time id="clock" aria-label="Local time in Kraków"></time>
+    <button id="health" title="Camera health (D)" aria-label="Camera health" aria-haspopup="dialog">
+      <svg aria-hidden="true"><use href="#pulse"/></svg><span id="summary">Starting</span>
+    </button>
+    <nav id="paging" aria-label="Camera groups" hidden>
+      <button id="prev" title="Previous group (←)" aria-label="Previous group"><svg><use href="#right"/></svg></button>
+      <span id="page"></span>
+      <button id="next" title="Next group (→)" aria-label="Next group"><svg><use href="#right"/></svg></button>
+      <button id="rotate" aria-pressed="false" aria-label="Rotate groups every minute" title="Rotate groups every minute"><svg><use href="#cycle"/></svg></button>
+    </nav>
+    <label class="picker">
+      <svg aria-hidden="true"><use href="#grid"/></svg>
+      <select id="layout" aria-label="Cameras per group" title="Cameras per group">
+        <option value="0">All cameras</option>
+        <option value="12">12 cameras</option>
+        <option value="9">9 cameras</option>
+        <option value="6">6 cameras</option>
+        <option value="4">4 cameras</option>
+        <option value="2">2 cameras</option>
+        <option value="1">1 camera</option>
+      </select>
+      <svg aria-hidden="true"><use href="#right"/></svg>
+    </label>
+    <button id="fullscreen" title="Fullscreen wall (F)" aria-label="Fullscreen wall"><svg><use href="#expand"/></svg></button>
+  </header>
+
+  <main id="wall" aria-label="Kraków webcams"></main>
+  <div id="empty" role="status">
+    <noscript>Enable JavaScript to watch the cameras.</noscript>
+    <p id="message">Loading cameras…</p>
+    <button id="retry" hidden>Try again</button>
+  </div>
+  <div id="network" role="status" hidden>Offline · Waiting for connection</div>
+
+  <template id="camera">
+    <article class="tile" hidden>
+      <video muted playsinline preload="none" disablepictureinpicture></video>
+      <div class="caption">
+        <span class="state" role="img" hidden><svg aria-hidden="true"><use href="#pending"/></svg></span>
+        <h2></h2>
+        <button class="pin" aria-pressed="false"><svg aria-hidden="true"><use href="#pushpin"/></svg></button>
+        <button class="zoom"><svg aria-hidden="true"><use href="#expand"/></svg></button>
+      </div>
+    </article>
+  </template>
+
+  <dialog id="diagnostics" aria-labelledby="healthTitle">
+    <header>
+      <h2 id="healthTitle">Camera health</h2>
+      <form method="dialog"><button aria-label="Close"><svg><use href="#close"/></svg></button></form>
+    </header>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Camera</th><th>Status</th><th>Player</th><th>FPS</th><th>Last frame</th><th>Reconnects</th><th>Last error</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <footer><span id="totals"></span><button id="retryFailed">Retry unavailable</button></footer>
+  </dialog>
 </body>
 </html>

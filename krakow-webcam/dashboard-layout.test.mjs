@@ -3,32 +3,75 @@ import fs from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-function loadDashboardHelpers() {
-  const source = fs.readFileSync(new URL('./dashboard-layout.js', import.meta.url), 'utf8');
-  const context = {
-    console,
-    window: {},
-  };
-  context.self = context.window;
-  vm.runInNewContext(source, context, { filename: 'dashboard-layout.js' });
-  return context.window.KrakowDashboardLayout;
+const window = {};
+const script = fs.readFileSync(new URL('./dashboard-layout.js', import.meta.url), 'utf8');
+vm.runInNewContext(script, { window }, { filename: 'dashboard-layout.js' });
+const { computeLayout } = window.KrakowDashboardLayout;
+
+const desktop = { width: 1920, height: 1080 };
+const phone = { width: 390, height: 844 };
+
+function cameras(count, portrait = -1) {
+  return Object.freeze(Array.from({ length: count }, (_, i) => Object.freeze({ isVertical: i === portrait })));
 }
 
-test('computeLayout returns a grid that can fit every stream', () => {
-  const { computeLayout } = loadDashboardHelpers();
-
-  const layout = computeLayout(20, { width: 1280, height: 720 });
-
-  assert.equal(layout.cols * layout.rows >= 20, true);
-  assert.equal(layout.cols > 0, true);
-  assert.equal(layout.rows > 0, true);
+test('standard landscape pages use evenly sized tiles in source order', () => {
+  for (const [count, columns, rows] of [[4, 2, 2], [6, 3, 2], [9, 3, 3], [12, 4, 3], [20, 5, 4]]) {
+    const wall = computeLayout(cameras(count), desktop);
+    assert.deepEqual([wall.cols, wall.rows], [columns, rows]);
+    assert.equal(wall.cells?.length, count);
+    wall.cells.forEach(({ col, row, colSpan, rowSpan }, i) => {
+      assert.deepEqual([col, row, colSpan, rowSpan], [i % columns + 1, Math.floor(i / columns) + 1, 1, 1]);
+    });
+  }
 });
 
-test('computeLayout falls back safely for empty stream lists', () => {
-  const { computeLayout } = loadDashboardHelpers();
+test('the portrait camera gets the spare slot in a 19-camera wall, even when pinned or last', () => {
+  for (const index of [0, 8, 18]) {
+    const { cols, rows, cells } = computeLayout(cameras(19, index), desktop);
+    assert.deepEqual([cols, rows], [5, 4]);
+    assert.equal(cells[index].rowSpan, 2);
+    assert.equal(cells[index].colSpan, 1);
+    if (index === 0) assert.deepEqual([cells[0].col, cells[0].row], [1, 1]);
+  }
+});
 
-  const layout = computeLayout(0, { width: 320, height: 240 });
+test('a portrait beside a pinned camera leaves the pin in the first position', () => {
+  const { cells } = computeLayout(cameras(19, 1), desktop);
+  assert.deepEqual([cells[0].col, cells[0].row], [1, 1]);
+  assert.deepEqual([cells[1].col, cells[1].row], [2, 1]);
+});
 
-  assert.equal(layout.cols, 1);
-  assert.equal(layout.rows, 1);
+test('four landscape cameras on a phone get the full available width', () => {
+  const { cols, rows } = computeLayout(cameras(4), phone);
+  assert.deepEqual([cols, rows], [1, 4]);
+});
+
+test('every tile occupies distinct, complete CSS grid tracks as cameras leave and return', () => {
+  for (const screen of [desktop, phone, { width: 2560, height: 1080 }, { width: 240, height: 192 }]) {
+    for (let count = 1; count <= 20; count++) {
+      for (const index of [-1, 0, Math.floor(count / 2), count - 1]) {
+        const { cols, rows, cells } = computeLayout(cameras(count, index), screen);
+        assert.equal(cells?.length, count);
+        const occupied = new Set();
+        for (const { col, row, colSpan, rowSpan } of cells) {
+          assert.ok([col, row, colSpan, rowSpan].every(n => Number.isInteger(n) && n > 0));
+          assert.ok(col + colSpan - 1 <= cols && row + rowSpan - 1 <= rows);
+          for (let x = col; x < col + colSpan; x++) {
+            for (let y = row; y < row + rowSpan; y++) {
+              const key = x + ',' + y;
+              assert.ok(!occupied.has(key), 'overlap at ' + key);
+              occupied.add(key);
+            }
+          }
+        }
+        assert.equal(occupied.size, cols * rows);
+      }
+    }
+  }
+});
+
+test('an empty wall has no tiles and safe CSS dimensions', () => {
+  const { cols, rows, cells } = computeLayout([], desktop);
+  assert.deepEqual([cols, rows, cells?.length], [1, 1, 0]);
 });
