@@ -1,19 +1,26 @@
 (function attachDashboardLayout(global) {
   function placeTiles(count, portrait, cols, rows) {
-    // At most one spare cell per row. Give the first one to a tall camera
-    // and share any others between rows so the last tile never fills a strip.
     let spare = cols * rows - count;
     const tall = spare > 0 && portrait >= 0;
-    const tallRow = Math.min(Math.floor(portrait / cols) + 1, rows - 1);
-    const tallCol = Math.min(cols, portrait - (tallRow - 1) * cols + 1);
     if (tall) spare--;
 
+    // On a square grid, a 2×2 lead camera preserves its aspect ratio. Only
+    // use it if the portrait still starts below both rows in source order.
+    const lead = tall && cols === rows && spare === 3 && portrait + 3 >= 2 * cols;
     const cells = [];
+    if (lead) {
+      cells.push({ col: 1, row: 1, colSpan: 2, rowSpan: 2 });
+      spare -= 3;
+    }
+    const position = portrait + (lead ? 3 : 0);
+    const tallRow = Math.min(Math.floor(position / cols) + 1, rows - 1);
+    const tallCol = Math.min(cols, position - (tallRow - 1) * cols + 1);
+
     for (let row = 1; row <= rows; row++) {
       const occupied = tall && (row === tallRow || row === tallRow + 1);
       const wide = !occupied && spare > 0;
       if (wide) spare--;
-      for (let col = 1; col <= cols;) {
+      for (let col = lead && row <= 2 ? 3 : 1; col <= cols;) {
         if (occupied && col === tallCol) {
           col++;
           continue;

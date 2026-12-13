@@ -1,5 +1,6 @@
 (function (global) {
   function createCatalog(onSources, onUnavailable) {
+    const nativeHls = document.createElement('video').canPlayType('application/vnd.apple.mpegurl');
     let timer;
     let request;
     let delay = 2000;
@@ -22,6 +23,8 @@
         if (!Array.isArray(payload)) throw new Error('Invalid catalog');
         const unique = new Map();
         for (const source of payload) {
+          // A playlist without cross-origin read access cannot fall back to hls.js.
+          if (source?.nativeHlsOnly && !nativeHls) continue;
           if (typeof source?.src === 'string' && /^https?:\/\//i.test(source.src)) {
             unique.set(source.src, source);
           }

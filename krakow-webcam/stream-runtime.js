@@ -19,11 +19,13 @@
   }
 
   function createPlayer(video, source, onChange) {
+    const directMp4 = source.type === 'video/mp4';
     const supportsNative = Boolean(video.canPlayType('application/vnd.apple.mpegurl'));
+    const canUseHlsJs = !directMp4 && !source.nativeHlsOnly && global.Hls?.isSupported();
     // WebCamera permits cross-origin playlists and can stall on native HLS.
     // TOYA works natively even when a JavaScript playlist request is denied.
-    const preferHls = /^https:\/\/[\w.-]+\.webcamera\.pl\//i.test(source.src) && global.Hls?.isSupported();
-    let useNative = supportsNative && !preferHls;
+    const preferHls = canUseHlsJs && /^https:\/\/[\w.-]+\.webcamera\.pl\//i.test(source.src);
+    let useNative = directMp4 || (supportsNative && !preferHls);
     let lastMode = useNative ? 'Native' : 'hls.js';
     const frameCallbacks = typeof video.requestVideoFrameCallback === 'function';
     let active = null;
@@ -33,7 +35,7 @@
 
     function snapshot() {
       return {
-        mode: lastMode,
+        mode: directMp4 ? 'MP4' : lastMode,
         lastFrameAt,
         fps: active && Date.now() - lastFrameAt < 3000 ? fps : 0,
         width: video.videoWidth,
@@ -76,7 +78,7 @@
         if (active !== session) return;
         // A browser may advertise HLS but stall on one provider. Try the
         // other engine on the next attempt and retain it if it works.
-        if (supportsNative && global.Hls?.isSupported()) useNative = !useNative;
+        if (supportsNative && canUseHlsJs) useNative = !useNative;
         stop();
         onChange('failed', reason);
       }
@@ -210,7 +212,7 @@
           // playlist fetch is blocked, particularly for TOYA cameras.
           video.src = url;
           play();
-        } else if (Hls?.isSupported()) {
+        } else if (canUseHlsJs) {
           const hls = new Hls({
             capLevelToPlayerSize: !fullscreen,
             ignoreDevicePixelRatio: true,

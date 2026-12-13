@@ -42,6 +42,19 @@ test('a portrait beside a pinned camera leaves the pin in the first position', (
   assert.deepEqual([cells[1].col, cells[1].row], [2, 1]);
 });
 
+test('the 21-camera desktop wall enlarges the lead view without cropping landscapes into strips', () => {
+  const { cols, rows, cells } = computeLayout(cameras(21, 8), desktop);
+  assert.deepEqual([cols, rows], [5, 5]);
+  assert.deepEqual({ ...cells[0] }, { col: 1, row: 1, colSpan: 2, rowSpan: 2 });
+  assert.deepEqual({ ...cells[8] }, { col: 2, row: 3, colSpan: 1, rowSpan: 2 });
+  assert.ok(cells.every(({ colSpan, rowSpan }, i) => i === 8 || colSpan === rowSpan));
+});
+
+test('pinning the portrait first keeps it tall and in the lead position', () => {
+  const { cells } = computeLayout(cameras(21, 0), desktop);
+  assert.deepEqual({ ...cells[0] }, { col: 1, row: 1, colSpan: 1, rowSpan: 2 });
+});
+
 test('four landscape cameras on a phone get the full available width', () => {
   const { cols, rows } = computeLayout(cameras(4), phone);
   assert.deepEqual([cols, rows], [1, 4]);
@@ -49,8 +62,8 @@ test('four landscape cameras on a phone get the full available width', () => {
 
 test('every tile occupies distinct, complete CSS grid tracks as cameras leave and return', () => {
   for (const screen of [desktop, phone, { width: 2560, height: 1080 }, { width: 240, height: 192 }]) {
-    for (let count = 1; count <= 20; count++) {
-      for (const index of [-1, 0, Math.floor(count / 2), count - 1]) {
+    for (let count = 1; count <= 21; count++) {
+      for (let index = -1; index < count; index++) {
         const { cols, rows, cells } = computeLayout(cameras(count, index), screen);
         assert.equal(cells?.length, count);
         const occupied = new Set();

@@ -8,7 +8,7 @@ const runtime = fs.readFileSync(new URL('./stream-runtime.js', import.meta.url),
 const src = 'https://camera.example/live.m3u8';
 
 // Only the browser's clock, media and frame delivery are simulated.
-function setup({ native = true, frames = true, previewSrc, Hls, onChange, url = src } = {}) {
+function setup({ native = true, frames = true, previewSrc, Hls, onChange, url = src, type, nativeHlsOnly } = {}) {
   const timers = new Map();
   const callbacks = new Map();
   const document = new EventTarget();
@@ -38,7 +38,7 @@ function setup({ native = true, frames = true, previewSrc, Hls, onChange, url = 
   }
 
   const changes = [];
-  const player = window.KrakowStreamRuntime.createPlayer(video, { src: url, previewSrc }, (phase, reason) => {
+  const player = window.KrakowStreamRuntime.createPlayer(video, { src: url, previewSrc, type, nativeHlsOnly }, (phase, reason) => {
     changes.push({ phase, reason });
     onChange?.(phase, reason);
   });
@@ -63,6 +63,35 @@ function setup({ native = true, frames = true, previewSrc, Hls, onChange, url = 
 
   return { player, video, document, changes, timers, callbacks, tick, frame };
 }
+
+test('direct MP4 works with or without native HLS and stays on MP4 after an interruption', () => {
+  const url = 'https://camera.example/stream1.cgi';
+  for (const native of [true, false]) {
+    const { player, video, frame, changes } = setup({
+      url, native, type: 'video/mp4', Hls: { isSupported: () => true },
+    });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      player.start();
+      assert.equal(video.src, url);
+      assert.equal(player.snapshot().mode, 'MP4');
+      frame(0.1, 1);
+      frame(0.2, 2);
+      assert.equal(changes.at(-1).phase, 'playing');
+      video.dispatchEvent(new Event('ended'));
+      assert.equal(changes.at(-1).phase, 'failed');
+    }
+  }
+});
+
+test('a native-only HLS feed never falls back to a blocked JavaScript request', () => {
+  const { player, video } = setup({ nativeHlsOnly: true, Hls: { isSupported: () => true } });
+  player.start();
+  video.dispatchEvent(new Event('error'));
+  player.start();
+  assert.equal(video.src, src);
+  assert.equal(player.snapshot().mode, 'Native');
+  player.stop();
+});
 
 test('native HLS starts directly and needs moving frames before declaring playback', () => {
   const { player, video, tick, frame, changes } = setup();

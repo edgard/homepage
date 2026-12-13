@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-function load(t, fetch) {
+function load(t, fetch, nativeHls = false) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const window = {};
+  const document = { createElement: () => ({ canPlayType: () => nativeHls ? 'maybe' : '' }) };
   vm.runInNewContext(fs.readFileSync(new URL('./camera-catalog.js', import.meta.url), 'utf8'),
-    { window, fetch, setTimeout, clearTimeout, AbortController });
+    { window, document, fetch, setTimeout, clearTimeout, AbortController });
   const results = [];
   const catalog = window.KrakowCatalog.createCatalog(sources => results.push(sources), () => results.push('retry'));
   return { results, catalog };
@@ -15,6 +16,18 @@ function load(t, fetch) {
 const source = { src: 'https://example.test/one.m3u8', title: 'Market' };
 const response = body => ({ ok: true, json: async () => body });
 const flush = () => new Promise(resolve => setImmediate(resolve));
+
+for (const nativeHls of [false, true]) {
+  test('catalog selects native-only feeds when native HLS support is ' + nativeHls, async t => {
+    const direct = { src: 'https://example.test/stream.cgi', type: 'video/mp4' };
+    const nativeOnly = { src: 'https://example.test/other.m3u8', nativeHlsOnly: true };
+    const all = [source, direct, nativeOnly];
+    const { results, catalog } = load(t, () => response(all), nativeHls);
+    await catalog.refresh();
+    assert.deepEqual(Array.from(results[0]), nativeHls ? all : [source, direct]);
+    catalog.stop();
+  });
+}
 
 test('a failed or empty catalog retries without the network changing and ignores duplicates', async t => {
   const fixtures = [{ ok: false }, response([]), response([null, {}, source, source])];

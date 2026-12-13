@@ -151,5 +151,25 @@
     "category": "Traffic",
     "quality": "HD",
     "location": { "lat": 50.037222, "lng": 19.929722 }
+  },
+  {
+    "src": "https://live.cri.agh.edu.pl/video/stream1.cgi",
+    "title": "AGH · Aleja główna",
+    "type": "video/mp4",
+    "description": "The main avenue of the AGH campus in Kraków",
+    "category": "Districts",
+    "quality": "HD",
+    "location": { "lat": 50.0638, "lng": 19.924 },
+    "sourcePage": "https://live.cri.agh.edu.pl/video/stream1.shtml"
+  },
+  {
+    "src": "https://horncam.mkilinski.dev/hls/stream.m3u8",
+    "title": "Zalew Bagry · Przystań HORN",
+    "nativeHlsOnly": true,
+    "description": "The HORN sailing club marina and Lake Bagry in Płaszów",
+    "category": "Nature",
+    "quality": "HD",
+    "location": { "lat": 50.033, "lng": 19.9953 },
+    "sourcePage": "https://www.hornkrakow.pl/kamera/"
   }
 ]
