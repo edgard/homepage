@@ -27,8 +27,8 @@ jobs:
       - name: Check HTML, local assets and Pages domain
         run: |
           python3 -m venv "$RUNNER_TEMP/site"
-          "$RUNNER_TEMP/site/bin/pip" install html5lib==1.1
-          "$RUNNER_TEMP/site/bin/python" .github/check_site.py
+          "$RUNNER_TEMP/site/bin/pip" install -r _scripts/requirements.txt
+          "$RUNNER_TEMP/site/bin/python" _scripts/check_site.py
       - name: Run webcam tests
         run: node --test krakow-webcam/*.test.mjs
 
