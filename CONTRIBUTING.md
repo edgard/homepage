@@ -34,9 +34,8 @@ Use `task --list` for the available commands.
 
 ## Check your change
 
-Follow the [local checks in the README](README.md) to install the Python
-dependencies, run `python _scripts/check_site.py` and test the webcam page
-with `node --test krakow-webcam/*.test.mjs`. The [site check](_scripts/check_site.py)
+Follow the [local checks in the README](README.md#local-checks) to run
+`task lint` and test the webcam page with `task test`. The [site check](_scripts/check_site.py)
 validates both pages, local references, manifest icons and the custom domain.
 
 ## Check workflows
