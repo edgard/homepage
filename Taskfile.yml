@@ -17,6 +17,8 @@ tasks:
       - echo "Homepage Development Server"
       - echo "==========================="
       - echo "Usage:"
+      - echo "  task setup    - Prepare the site checker"
+      - echo "  task check    - Validate the site and run tests"
       - echo "  task start    - Start the server (PORT={{.PORT}})"
       - echo "  task stop     - Stop the server"
       - echo "  task restart  - Restart the server"
@@ -105,3 +107,22 @@ tasks:
       - rm -f {{.LOG_FILE}}
       - echo "✅ Clean complete"
     silent: true
+
+  setup:
+    desc: Install the site checker in an isolated environment
+    cmds:
+      - python3 -m venv .venv
+      - .venv/bin/python -m pip install -r _scripts/requirements.txt
+  lint:
+    desc: Validate the site and Pages configuration
+    cmds:
+      - .venv/bin/python _scripts/check_site.py
+  test:
+    desc: Run webcam tests
+    cmds:
+      - node --test krakow-webcam/*.test.mjs
+  check:
+    desc: Run all local PR checks
+    cmds:
+      - task: lint
+      - task: test
