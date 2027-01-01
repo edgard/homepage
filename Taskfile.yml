@@ -18,6 +18,8 @@ tasks:
       - echo "==========================="
       - echo "Usage:"
       - echo "  task setup    - Prepare the site checker"
+      - echo "  task lint     - Validate the site and JavaScript syntax"
+      - echo "  task test     - Run webcam tests"
       - echo "  task check    - Validate the site and run tests"
       - echo "  task start    - Start the server (PORT={{.PORT}})"
       - echo "  task stop     - Stop the server"
@@ -114,9 +116,10 @@ tasks:
       - python3 -m venv .venv
       - .venv/bin/python -m pip install -r _scripts/requirements.txt
   lint:
-    desc: Validate the site and Pages configuration
+    desc: Validate the site, Pages configuration and JavaScript syntax
     cmds:
       - .venv/bin/python _scripts/check_site.py
+      - for script in krakow-webcam/*.js; do node --check "$script" || exit 1; done
   test:
     desc: Run webcam tests
     cmds:
