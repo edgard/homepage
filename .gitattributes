@@ -1,0 +1,2 @@
+# Count the first-party Pages validator in GitHub language detection.
+.github/check_site.py -linguist-vendored
