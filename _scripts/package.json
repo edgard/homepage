@@ -1,0 +1,7 @@
+{
+  "name": "webcam-vendor",
+  "private": true,
+  "dependencies": {
+    "hls.js": "1.7.5"
+  }
+}

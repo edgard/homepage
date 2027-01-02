@@ -2,3 +2,4 @@
 server.log
 
 /.venv/
+/_scripts/node_modules/

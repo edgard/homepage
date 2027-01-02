@@ -115,6 +115,7 @@ tasks:
     cmds:
       - python3 -m venv .venv
       - .venv/bin/python -m pip install -r _scripts/requirements.txt
+      - npm ci --prefix _scripts --ignore-scripts --no-audit --no-fund
   lint:
     desc: Validate the site, Pages configuration and JavaScript syntax
     cmds:

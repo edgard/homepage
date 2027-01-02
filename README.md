@@ -15,11 +15,24 @@ redacted screenshot when useful.
 
 ## Local checks
 
-With Task, Python 3 and Node.js installed, run `task setup` to create the
-checker’s virtual environment and `task check` to reproduce the site job.
+With Task, Python 3 and Node.js with npm installed, run `task setup` to install
+the checker and the locked hls.js package with lifecycle scripts disabled.
+Run `task check` to reproduce the site job.
 
 - `task lint` validates both pages, local references, manifest icons, `CNAME`
   and the syntax of the webcam scripts.
 - `task test` runs the webcam tests.
 
 Pull requests also run the shared workflow checks and dependency review.
+
+## Webcam player updates
+
+Renovate proposes hls.js updates for manual review. Its
+[update script](https://github.com/edgard/home-ops/blob/master/apps/selfhosted/renovate-operator/values.yaml)
+refreshes the local bundle, copyright notice, cache key and integrity attribute
+from the locked npm package. The browser continues to load the local file.
+
+Run `task setup` and `task check` on the PR. The site checker compares the
+vendored file byte for byte with the installed distribution and checks the
+notice, version and integrity. Review license changes and try playback on
+a browser that uses hls.js before merging a player update.
