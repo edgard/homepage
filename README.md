@@ -4,8 +4,14 @@ Personal homepage hosted at [www.edgard.org](https://www.edgard.org)
 
 Static site on GitHub Pages. Changes to `master` auto-deploy.
 
-See the [contribution guide](CONTRIBUTING.md) for pull requests and the
-[security policy](SECURITY.md) for private reports.
+Follow the [shared contribution guide](https://github.com/edgard/.github/blob/master/CONTRIBUTING.md) and [security policy](https://github.com/edgard/.github/blob/master/SECURITY.md).
+[Report a vulnerability privately](https://github.com/edgard/homepage/security/advisories/new).
+Include the affected page path and browser version. Remove cookies, private
+URL parameters, personal details and identifying images from any example.
+
+For visible changes, name the affected page, browsers and screen sizes.
+Preview narrow and wide layouts, check keyboard navigation and include a
+redacted screenshot when useful.
 
 ## Local checks
 
