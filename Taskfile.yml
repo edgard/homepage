@@ -1,73 +1,66 @@
+---
 version: '3'
 
 vars:
   PORT: '{{.PORT | default "8000"}}'
-  PID_FILE: .server.pid
-  LOG_FILE: server.log
+  # Only trust the recorded PID when the server is serving this checkout.
+  FIND_SERVER: |
+    pid=$(cat .server.pid 2>/dev/null || true)
+    case "$pid" in
+      ''|0*|*[!0-9]*) pid= ;;
+      *)
+        command=$(ps -ww -p "$pid" -o command= 2>/dev/null || true)
+        port=${command##* }
+        case "$command" in
+          *" -m http.server --directory $PWD $port") ;;
+          *) pid= ;;
+        esac
+        ;;
+    esac
 
 tasks:
   default:
-    cmds:
-      - task: help
-    silent: true
-
-  help:
-    desc: Display help information
-    cmds:
-      - echo "Homepage Development Server"
-      - echo "==========================="
-      - echo "Usage:"
-      - echo "  task setup    - Prepare the site checker"
-      - echo "  task update-hls - Refresh the webcam player from the npm lockfile"
-      - echo "  task lint     - Validate the site and JavaScript syntax"
-      - echo "  task test     - Run webcam tests"
-      - echo "  task check    - Validate the site and run tests"
-      - echo "  task start    - Start the server (PORT={{.PORT}})"
-      - echo "  task stop     - Stop the server"
-      - echo "  task restart  - Restart the server"
-      - echo "  task status   - Check server status"
-      - echo "  task open     - Open in browser"
-      - echo "  task clean    - Stop and clean up"
+    aliases: [help]
+    cmds: [task --list]
     silent: true
 
   start:
-    desc: Start the development server
+    desc: Start the development server (default port 8000)
     cmds:
       - |
-        if [ -f {{.PID_FILE}} ] && kill -0 $(cat {{.PID_FILE}}) 2>/dev/null; then
-          echo "❌ Server already running on port {{.PORT}}"
+        {{.FIND_SERVER}}
+        if [ -n "$pid" ]; then
+          echo "Server already running on port $port"
           exit 1
         fi
-        echo "🚀 Starting development server on port {{.PORT}}..."
-        # Use nohup to ensure the server survives when the task finishes
-        nohup python3 -m http.server {{.PORT}} > {{.LOG_FILE}} 2>&1 & echo $! > {{.PID_FILE}}
+        port={{.PORT | shellQuote}}
+        # Task's built-in shell returns a job ID for $!. Use the system shell for a PID.
+        sh -c '
+          nohup python3 -m http.server --directory "$PWD" "$1" </dev/null >server.log 2>&1 &
+          echo "$!" > .server.pid
+        ' sh "$port"
+        pid=$(cat .server.pid)
         sleep 1
-        if [ -f {{.PID_FILE}} ] && kill -0 $(cat {{.PID_FILE}}) 2>/dev/null; then
-          echo "✅ Server started successfully!"
-          echo "📍 Open http://localhost:{{.PORT}}"
-          echo "📝 Logs: tail -f {{.LOG_FILE}}"
-        else
-          echo "❌ Failed to start server"
-          rm -f {{.PID_FILE}}
+        if ! /bin/kill -0 "$pid" 2>/dev/null; then
+          rm -f .server.pid
+          echo "Server failed to start. See server.log"
           exit 1
         fi
+        echo "Serving http://localhost:$port"
     silent: true
 
   stop:
-    desc: Stop the development server
+    desc: Stop this checkout's development server
     cmds:
       - |
-        if [ ! -f {{.PID_FILE}} ]; then
-          # Fallback: try to find by pattern if PID file is missing
-          pkill -f "python3 -m http.server {{.PORT}}" && echo "✅ Server stopped (pkill)" || echo "ℹ️  No server running"
+        {{.FIND_SERVER}}
+        if [ -n "$pid" ]; then
+          /bin/kill "$pid"
+          echo "Server stopped"
         else
-          if kill -0 $(cat {{.PID_FILE}}) 2>/dev/null; then
-            kill $(cat {{.PID_FILE}}) && echo "✅ Server stopped (PID: $(cat {{.PID_FILE}}))"
-          else
-            echo "⚠️  Server not running (stale PID file)"
-          fi
-          rm -f {{.PID_FILE}}
+          echo "No server running for this checkout"
         fi
+        rm -f .server.pid
     silent: true
 
   restart:
@@ -81,34 +74,31 @@ tasks:
     desc: Check server status
     cmds:
       - |
-        if [ -f {{.PID_FILE}} ] && kill -0 $(cat {{.PID_FILE}}) 2>/dev/null; then
-          echo "✅ Server is running (PID: $(cat {{.PID_FILE}}))"
-          echo "📍 http://localhost:{{.PORT}}"
-        else
-          echo "❌ Server is not running"
-          [ -f {{.PID_FILE}} ] && rm -f {{.PID_FILE}}
+        {{.FIND_SERVER}}
+        if [ -z "$pid" ]; then
+          echo "Server is not running"
           exit 1
         fi
+        echo "Server running on port $port (PID $pid)"
     silent: true
 
   open:
-    desc: Open the application in the default browser
+    desc: Open the running site in the default browser
     cmds:
       - |
-        if [ -f {{.PID_FILE}} ] && kill -0 $(cat {{.PID_FILE}}) 2>/dev/null; then
-          open http://localhost:{{.PORT}}
-        else
-          echo "❌ Server is not running. Start it with 'task start'"
+        {{.FIND_SERVER}}
+        if [ -z "$pid" ]; then
+          echo "Start the server with 'task start' first"
           exit 1
         fi
+        open "http://localhost:$port"
     silent: true
 
   clean:
-    desc: Stop server and clean up files
+    desc: Stop the server and remove the log
     cmds:
       - task: stop
-      - rm -f {{.LOG_FILE}}
-      - echo "✅ Clean complete"
+      - rm -f server.log
     silent: true
 
   setup:
