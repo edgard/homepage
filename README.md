@@ -27,12 +27,19 @@ Pull requests also run the shared workflow checks and dependency review.
 
 ## Webcam player updates
 
-The [Renovate policy](.renovate.json) keeps hls.js updates under manual review. The runner’s
-[update script](https://github.com/edgard/home-ops/blob/master/apps/selfhosted/renovate-operator/values.yaml)
-refreshes the local bundle, copyright notice, cache key and integrity attribute
-from the locked npm package. The browser continues to load the local file.
+[Renovate](.renovate.json) opens an hls.js update for manual review with the
+npm manifest and lockfile. The site check will flag stale player files until
+you refresh them. Run both commands on the update branch.
 
-Run `task setup` and `task check` on the PR. The site checker compares the
-vendored file byte for byte with the installed distribution and checks the
-notice, version and integrity. Review license changes and try playback on
-a browser that uses hls.js before merging a player update.
+```sh
+task update-hls
+task check
+```
+
+`task update-hls` runs setup, copies the locked player and copyright notice,
+preserves the Apache license terms and refreshes the script URL and integrity
+hash. Review and commit the changes under `krakow-webcam/` on the same branch.
+Check the license and try playback in a browser that uses hls.js before merging.
+
+The browser loads the local bundle. CI checks it byte for byte against the
+installed package and verifies the notice, version and integrity hash.

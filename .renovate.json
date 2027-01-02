@@ -72,19 +72,9 @@
         "_scripts/package.json"
       ],
       "automerge": false,
-      "postUpgradeTasks": {
-        "installTools": {
-          "python": {}
-        },
-        "commands": [
-          "python3 -I -S /config/vendor-hls.py"
-        ],
-        "fileFilters": [
-          "krakow-webcam/index.html",
-          "krakow-webcam/vendor/hls.min.js",
-          "krakow-webcam/vendor/hls.LICENSE.txt"
-        ]
-      }
+      "prBodyNotes": [
+        "On this branch, run `task update-hls` and `task check`, then review and commit the refreshed webcam files. See [Webcam player updates](https://github.com/edgard/homepage#webcam-player-updates)."
+      ]
     }
   ]
 }
