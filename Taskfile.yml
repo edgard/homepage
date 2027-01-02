@@ -18,6 +18,7 @@ tasks:
       - echo "==========================="
       - echo "Usage:"
       - echo "  task setup    - Prepare the site checker"
+      - echo "  task update-hls - Refresh the webcam player from the npm lockfile"
       - echo "  task lint     - Validate the site and JavaScript syntax"
       - echo "  task test     - Run webcam tests"
       - echo "  task check    - Validate the site and run tests"
@@ -116,6 +117,11 @@ tasks:
       - python3 -m venv .venv
       - .venv/bin/python -m pip install -r _scripts/requirements.txt
       - npm ci --prefix _scripts --ignore-scripts --no-audit --no-fund
+  update-hls:
+    desc: Refresh the webcam player from the locked npm package
+    cmds:
+      - task: setup
+      - .venv/bin/python _scripts/check_site.py --update-hls
   lint:
     desc: Validate the site, Pages configuration and JavaScript syntax
     cmds:
