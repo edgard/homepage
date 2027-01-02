@@ -1,0 +1,90 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":disableDependencyDashboard",
+    ":semanticCommits",
+    ":timezone(Europe/Warsaw)",
+    "helpers:pinGitHubActionDigestsToSemver"
+  ],
+  "rebaseWhen": "behind-base-branch",
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "vulnerabilityAlerts": {
+    "minimumReleaseAge": null,
+    "schedule": [
+      "at any time"
+    ],
+    "updateNotScheduled": true
+  },
+  "enabledManagers": [
+    "github-actions",
+    "pip_requirements",
+    "npm"
+  ],
+  "packageRules": [
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepTypes": [
+        "action"
+      ],
+      "matchFileNames": [
+        ".github/workflows/ci.yml"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pinDigest"
+      ],
+      "groupName": "CI actions",
+      "automerge": true,
+      "automergeType": "pr",
+      "schedule": [
+        "* * * * 0,2-6"
+      ],
+      "updateNotScheduled": false
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "edgard/.github"
+      ],
+      "groupName": "Shared GitHub workflows and actions",
+      "automerge": false,
+      "schedule": [
+        "at any time"
+      ],
+      "updateNotScheduled": true
+    },
+    {
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "hls.js"
+      ],
+      "matchFileNames": [
+        "_scripts/package.json"
+      ],
+      "automerge": false,
+      "postUpgradeTasks": {
+        "installTools": {
+          "python": {}
+        },
+        "commands": [
+          "python3 -I -S /config/vendor-hls.py"
+        ],
+        "fileFilters": [
+          "krakow-webcam/index.html",
+          "krakow-webcam/vendor/hls.min.js",
+          "krakow-webcam/vendor/hls.LICENSE.txt"
+        ]
+      }
+    }
+  ]
+}
