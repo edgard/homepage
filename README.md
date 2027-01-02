@@ -27,7 +27,7 @@ Pull requests also run the shared workflow checks and dependency review.
 
 ## Webcam player updates
 
-Renovate proposes hls.js updates for manual review. Its
+The [Renovate policy](.renovate.json) keeps hls.js updates under manual review. The runner’s
 [update script](https://github.com/edgard/home-ops/blob/master/apps/selfhosted/renovate-operator/values.yaml)
 refreshes the local bundle, copyright notice, cache key and integrity attribute
 from the locked npm package. The browser continues to load the local file.
